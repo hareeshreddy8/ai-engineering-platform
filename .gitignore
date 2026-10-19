@@ -1,0 +1,7 @@
+repositories/
+.venv/
+__pycache__/
+*.pyc
+Hello-World
+.vscode
+
