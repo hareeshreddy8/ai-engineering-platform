@@ -23,10 +23,19 @@ def process_url(repo_url):
     if  scheme != "https":
         return (False, None)
     
+    try :
+        if parsed_url.port is not None and parsed_url.port != 443:
+            return (False, None)
+    except ValueError:
+        return (False, None)
+    
     if parsed_url.hostname != "github.com":
         return (False, None)
 
     if parsed_url.path:
+        if parsed_url.path.endswith("/"):
+            if len(parsed_url.path) > 1 and parsed_url.path[-2] == "/":
+                return (False, None)
         repo_details = parsed_url.path.strip("/").split("/")
         if len(repo_details) != 2 or repo_details[0] == "" or repo_details[1] == "":
             return (False, None)
@@ -44,6 +53,18 @@ def process_url(repo_url):
     
     return (True, f"https://github.com/{owner}/{repo_name}")
 
+
+def get_or_create_repo_record(repo_url):
+    validity, normalized_url = process_url(repo_url)
+    if not validity:
+        return (False, None)
+    if validity:
+        #if normalized_url in repo_records:
+        #repo_id = repo_records[normalized_url]
+        #else:
+        repo_id = str(uuid.uuid4())
+        return (True, repo_id)
+    
 def clone_repository(repo_url, destination_path):
     try:
         result = subprocess.run(["git", 
