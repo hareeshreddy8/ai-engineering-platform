@@ -1,6 +1,7 @@
 import subprocess
 from pathlib import Path
 import uuid
+from urllib.parse import urlparse
 
 
 repo_url = "https://github.com/octocat/Hello-World.git"
@@ -10,28 +11,35 @@ repositories_dir = Path("D:/ai-engineering-platform/repositories")
 repositories_dir.mkdir(parents=True, exist_ok=True)
 
 destination_path = repositories_dir / repo_id
+parsed_url = urlparse("https://github.com/OpenAI/Project.git")
+print(parsed_url.scheme)
+print(parsed_url.netloc)
+print(parsed_url.hostname)
+print(parsed_url.path)
 
 def process_url(repo_url):
-    scheme = repo_url.split("://",1)
-    
-    if len(scheme) != 2 or scheme[0] != "https":
+    parsed_url = urlparse(repo_url)
+    scheme = parsed_url.scheme
+    if  scheme != "https":
         return (False, None)
     
-    host = scheme[1].split("/",1)
-    
-    if len(host) != 2 or host[0] != "github.com" or host[1] == "":
+    if parsed_url.hostname != "github.com":
         return (False, None)
+
+    if parsed_url.path:
+        repo_details = parsed_url.path.strip("/").split("/")
+        if len(repo_details) != 2 or repo_details[0] == "" or repo_details[1] == "":
+            return (False, None)
     
-    repo_details = host[1].split("/")
-    if len(repo_details) != 2 or repo_details[0] == "" or repo_details[1] == "":
-        return (False, None)
-    
-    owner = repo_details[0].lower()
-    repo_name = repo_details[1].lower()
-    if repo_name.endswith(".git"):
-        repo_name = repo_name[:-4]  # Remove the .git suffix
+        owner = repo_details[0].lower()
+        repo_name = repo_details[1].lower()
+        if repo_name.endswith(".git"):
+            repo_name = repo_name[:-4]  # Remove the .git suffix
+            
+        if repo_name == "":
+            return (False, None)
         
-    if repo_name == "":
+    else:
         return (False, None)
     
     return (True, f"https://github.com/{owner}/{repo_name}")
