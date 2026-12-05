@@ -2,6 +2,7 @@ import subprocess
 from pathlib import Path
 import uuid
 from urllib.parse import urlparse
+from database import enter_repo_record, get_repo_record, update_repo_status
 
 
 repo_url = "https://github.com/octocat/Hello-World.git"
@@ -56,15 +57,28 @@ def process_url(repo_url):
 
 def get_or_create_repo_record(repo_url):
     validity, normalized_url = process_url(repo_url)
-    if not validity:
-        return (False, None)
-    if validity:
-        #if normalized_url in repo_records:
-        #repo_id = repo_records[normalized_url]
-        #else:
-        repo_id = str(uuid.uuid4())
-        return (True, repo_id)
     
+    if not validity:
+        return (False, None, None)
+    
+    result = get_repo_record(normalized_url)
+    
+    if result is None:
+        repo_id = str(uuid.uuid4())
+        destination_path = repositories_dir / repo_id
+        enter_repo_record(repo_id, normalized_url, "CLONING", destination_path)
+        
+        if process_repository(repo_url, repo_id) == "READY":
+            update_repo_status(repo_id, "READY")
+            return (True, normalized_url, repo_id, "READY")
+        
+        else:
+            update_repo_status(repo_id, "FAILED")           
+            return (False, normalized_url, repo_id, "FAILED")
+    
+    else:
+        return (True, normalized_url, result[0], result[3])  # Return existing repo_id and status
+
 def clone_repository(repo_url, destination_path):
     try:
         result = subprocess.run(["git", 
