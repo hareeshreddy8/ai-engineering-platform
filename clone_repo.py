@@ -77,7 +77,13 @@ def get_or_create_repo_record(repo_url):
             return (False, normalized_url, repo_id, "FAILED")
     
     else:
-        return (True, normalized_url, result[0], result[3])  # Return existing repo_id and status
+        status = result[2]
+        if status == "READY":
+            return (True, normalized_url, result[0], "READY")
+        elif status == "FAILED":
+            return (False, normalized_url, result[0], "FAILED")
+        else:
+            return (False, normalized_url, result[0], "CLONING")  # Still cloning
 
 def clone_repository(repo_url, destination_path):
     try:
