@@ -1,4 +1,5 @@
 import sqlite3
+from unittest import result
 
 def get_connection():
     conn = sqlite3.connect('repositories_records.db')
@@ -41,3 +42,13 @@ def update_repo_status(repo_id, new_status):
     cursor.execute('''UPDATE repositories SET status = ? WHERE repo_id = ?''', (new_status, repo_id))
     conn.commit()
     conn.close()
+    
+def check_record():
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute('''SELECT * FROM repositories''')    
+    result = cursor.fetchall()
+    print(result)
+    conn.close()
+    
+

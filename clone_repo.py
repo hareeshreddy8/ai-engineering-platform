@@ -2,22 +2,19 @@ import subprocess
 from pathlib import Path
 import uuid
 from urllib.parse import urlparse
-from database import enter_repo_record, get_repo_record, update_repo_status
+from database import check_record, create_table,enter_repo_record, get_repo_record, update_repo_status, check_record
 
 
-repo_url = "https://github.com/octocat/Hello-World.git"
-repo_id = str(uuid.uuid4())
+create_table()
+
+repo_url = input("Enter the GitHub repository URL: ")
+
 
 repositories_dir = Path("D:/ai-engineering-platform/repositories")
 repositories_dir.mkdir(parents=True, exist_ok=True)
 
-destination_path = repositories_dir / repo_id
-parsed_url = urlparse("https://github.com/OpenAI/Project.git")
-print(parsed_url.scheme)
-print(parsed_url.netloc)
-print(parsed_url.hostname)
-print(parsed_url.path)
 
+parsed_url = urlparse(repo_url)
 def process_url(repo_url):
     parsed_url = urlparse(repo_url)
     scheme = parsed_url.scheme
@@ -65,10 +62,10 @@ def get_or_create_repo_record(repo_url):
     
     if result is None:
         repo_id = str(uuid.uuid4())
-        destination_path = repositories_dir / repo_id
+        destination_path = str(repositories_dir / repo_id)
         enter_repo_record(repo_id, normalized_url, "CLONING", destination_path)
         
-        if process_repository(repo_url, repo_id) == "READY":
+        if process_repository(normalized_url, repo_id) == "READY":
             update_repo_status(repo_id, "READY")
             return (True, normalized_url, repo_id, "READY")
         
@@ -78,6 +75,7 @@ def get_or_create_repo_record(repo_url):
     
     else:
         status = result[2]
+        print(f"Repository already exists in the database with status: {status}")
         if status == "READY":
             return (True, normalized_url, result[0], "READY")
         elif status == "FAILED":
@@ -85,11 +83,11 @@ def get_or_create_repo_record(repo_url):
         else:
             return (False, normalized_url, result[0], "CLONING")  # Still cloning
 
-def clone_repository(repo_url, destination_path):
+def clone_repository(normalized_url, destination_path):
     try:
         result = subprocess.run(["git", 
                                 "clone", 
-                                repo_url, 
+                                normalized_url, 
                                 destination_path], 
                                 capture_output=True, 
                                 text=True)
@@ -100,9 +98,13 @@ def clone_repository(repo_url, destination_path):
     except FileNotFoundError:
         return False 
     
-def process_repository(repo_url, repo_id):
-    destination_path = repositories_dir / repo_id
-    if clone_repository(repo_url, destination_path):
+def process_repository(normalized_url, repo_id):
+    destination_path = str(repositories_dir / repo_id)
+    if clone_repository(normalized_url, destination_path):
         return "READY"
     else:
         return "FAILED"
+    
+response = get_or_create_repo_record(repo_url)
+print(response)
+check_record()  # Call the function to print all records in the database
