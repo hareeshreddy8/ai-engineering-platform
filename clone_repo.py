@@ -51,6 +51,37 @@ def process_url(repo_url):
     return (True, f"https://github.com/{owner}/{repo_name}")
 
 
+def get_or_create_repo_record(repo_url):
+    validity, normalized_url = process_url(repo_url)
+    
+    if not validity:
+        return (False, None, None)
+    
+    result = get_repo_record(normalized_url)
+    
+    if result is None:
+        repo_id = str(uuid.uuid4())
+        destination_path = str(repositories_dir / repo_id)
+        enter_repo_record(repo_id, normalized_url, "CLONING", destination_path)
+        
+        current_status, error_message = process_repository(normalized_url, repo_id)
+        if current_status == "READY":
+            update_repo_status(repo_id, "READY")
+            return (True, normalized_url, repo_id, "READY",error_message)
+        
+        else:
+            update_repo_status(repo_id, "FAILED")           
+            return (False, normalized_url, repo_id, "FAILED", error_message)
+    
+    else:
+        existing_status = result[2]
+        print(f"Repository already exists in the database with status: {existing_status}")
+        if existing_status == "READY":
+            return (True, normalized_url, result[0], "READY", None)
+        elif existing_status == "FAILED":
+            return (False, normalized_url, result[0], "FAILED", None)
+        else:
+            return (False, normalized_url, result[0], "CLONING", None)  # Still cloning
 
 def clone_repository(normalized_url, destination_path):
     try:
