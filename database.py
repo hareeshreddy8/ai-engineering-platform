@@ -1,5 +1,4 @@
 import sqlite3
-from unittest import result
 
 def get_connection():
     conn = sqlite3.connect('repositories_records.db')

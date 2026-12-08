@@ -2,7 +2,7 @@ import subprocess
 from pathlib import Path
 import uuid
 from urllib.parse import urlparse
-from database import check_record, create_table,enter_repo_record, get_repo_record, update_repo_status, check_record
+from database import  create_table,enter_repo_record, get_repo_record, update_repo_status, check_record
 
 
 create_table()
@@ -14,7 +14,6 @@ repositories_dir = Path("D:/ai-engineering-platform/repositories")
 repositories_dir.mkdir(parents=True, exist_ok=True)
 
 
-parsed_url = urlparse(repo_url)
 def process_url(repo_url):
     parsed_url = urlparse(repo_url)
     scheme = parsed_url.scheme
@@ -52,36 +51,6 @@ def process_url(repo_url):
     return (True, f"https://github.com/{owner}/{repo_name}")
 
 
-def get_or_create_repo_record(repo_url):
-    validity, normalized_url = process_url(repo_url)
-    
-    if not validity:
-        return (False, None, None)
-    
-    result = get_repo_record(normalized_url)
-    
-    if result is None:
-        repo_id = str(uuid.uuid4())
-        destination_path = str(repositories_dir / repo_id)
-        enter_repo_record(repo_id, normalized_url, "CLONING", destination_path)
-        
-        if process_repository(normalized_url, repo_id) == "READY":
-            update_repo_status(repo_id, "READY")
-            return (True, normalized_url, repo_id, "READY")
-        
-        else:
-            update_repo_status(repo_id, "FAILED")           
-            return (False, normalized_url, repo_id, "FAILED")
-    
-    else:
-        status = result[2]
-        print(f"Repository already exists in the database with status: {status}")
-        if status == "READY":
-            return (True, normalized_url, result[0], "READY")
-        elif status == "FAILED":
-            return (False, normalized_url, result[0], "FAILED")
-        else:
-            return (False, normalized_url, result[0], "CLONING")  # Still cloning
 
 def clone_repository(normalized_url, destination_path):
     try:
@@ -92,19 +61,20 @@ def clone_repository(normalized_url, destination_path):
                                 capture_output=True, 
                                 text=True)
         if result.returncode == 0:
-            return True 
+            return (True,None) 
         else:
-            return False
+            return (False, result.stderr)
     except FileNotFoundError:
-        return False 
+        return (False, "Git is not installed or not found in the system path")
     
 def process_repository(normalized_url, repo_id):
     destination_path = str(repositories_dir / repo_id)
-    if clone_repository(normalized_url, destination_path):
-        return "READY"
+    validity, error_message = clone_repository(normalized_url, destination_path)
+    if validity:
+        return ("READY",None)
     else:
-        return "FAILED"
-    
+        return ("FAILED", error_message)
+
 response = get_or_create_repo_record(repo_url)
 print(response)
 check_record()  # Call the function to print all records in the database
