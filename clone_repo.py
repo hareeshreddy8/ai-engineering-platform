@@ -2,10 +2,11 @@ import subprocess
 from pathlib import Path
 import uuid
 from urllib.parse import urlparse
-from database import  create_table,enter_repo_record, get_repo_record, update_repo_status, check_record
+from database import  create_clone_attempts_table, create_repositories_table,get_repo_record, update_repo_status, check_record
 
 
-create_table()
+create_repositories_table()
+create_clone_attempts_table()
 
 repo_url = input("Enter the GitHub repository URL: ")
 

@@ -2,9 +2,10 @@ import sqlite3
 
 def get_connection():
     conn = sqlite3.connect('repositories_records.db')
+    conn.execute('PRAGMA foreign_keys = ON')
     return conn
 
-def create_table():
+def create_repositories_table():
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute('''
@@ -13,6 +14,22 @@ def create_table():
                    canonical_url TEXT NOT NULL UNIQUE,
                    status TEXT NOT NULL,
                    storage_path TEXT NOT NULL)
+                   ''')
+    
+    conn.commit()
+    conn.close()
+    
+def create_clone_attempts_table():
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute('''
+                   CREATE TABLE IF NOT EXISTS clone_attempts(
+                   attempt_id TEXT PRIMARY KEY,
+                   repo_id TEXT NOT NULL,
+                   timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+                   status TEXT NOT NULL,
+                   error_message TEXT,
+                   FOREIGN KEY (repo_id) REFERENCES repositories(repo_id))
                    ''')
     
     conn.commit()
