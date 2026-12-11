@@ -35,6 +35,22 @@ def create_clone_attempts_table():
     conn.commit()
     conn.close()
     
+def insert_clone_attempt(attempt_id, repo_id, status, error_message=None):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute('''INSERT INTO clone_attempts (attempt_id, repo_id, status, error_message) 
+                      VALUES (?, ?, ?, ?)''', (attempt_id, repo_id, status, error_message))
+    conn.commit()
+    conn.close()
+    return attempt_id  # Return the attempt_id for reference
+    
+def update_clone_attempt(attempt_id, new_status, error_message=None):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute('''UPDATE clone_attempts SET status = ?, error_message = ? WHERE attempt_id = ?''', (new_status, error_message, attempt_id))
+    conn.commit()
+    conn.close()
+    
 def get_repo_record(canonical_url):
     
     conn = get_connection()

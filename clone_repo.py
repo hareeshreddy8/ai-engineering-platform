@@ -2,7 +2,7 @@ import subprocess
 from pathlib import Path
 import uuid
 from urllib.parse import urlparse
-from database import  create_clone_attempts_table, create_repositories_table,get_repo_record, update_repo_status, check_record
+from database import  create_clone_attempts_table, create_repositories_table,get_repo_record, update_repo_status, check_record, enter_repo_record, insert_clone_attempt
 
 
 create_repositories_table()
@@ -66,6 +66,7 @@ def get_or_create_repo_record(repo_url):
         enter_repo_record(repo_id, normalized_url, "CLONING", destination_path)
         
         current_status, error_message = process_repository(normalized_url, repo_id)
+        create_clone_attempt_record(repo_id, current_status, error_message)
         if current_status == "READY":
             update_repo_status(repo_id, "READY")
             return (True, normalized_url, repo_id, "READY",error_message)
@@ -110,3 +111,10 @@ def process_repository(normalized_url, repo_id):
 response = get_or_create_repo_record(repo_url)
 print(response)
 check_record()  # Call the function to print all records in the database
+
+def create_clone_attempt_record(repo_id, status, error_message=None):
+    attempt_id = str(uuid.uuid4())
+    returned_attempt_id = insert_clone_attempt(attempt_id, repo_id, status, error_message)
+    
+    return (True, returned_attempt_id)  # Return True and the attempt_id for reference
+    
