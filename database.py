@@ -60,6 +60,14 @@ def get_repo_record(canonical_url):
     conn.close()
     return result
 
+def get_repo_record_by_repo_id(repo_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute('''SELECT * FROM repositories WHERE repo_id = ?''',(repo_id,))
+    result = cursor.fetchone()
+    conn.close()
+    return result
+
 def enter_repo_record(repo_id, canonical_url, status, storage_path):
     conn = get_connection()
     cursor = conn.cursor()

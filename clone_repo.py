@@ -2,11 +2,11 @@ import subprocess
 from pathlib import Path
 import uuid
 from urllib.parse import urlparse
-from database import  create_clone_attempts_table, create_repositories_table,get_repo_record, update_repo_status, check_record, enter_repo_record, insert_clone_attempt
+import database
 
 
-create_repositories_table()
-create_clone_attempts_table()
+database.create_repositories_table()
+database.create_clone_attempts_table()
 
 repo_url = input("Enter the GitHub repository URL: ")
 
@@ -58,21 +58,21 @@ def get_or_create_repo_record(repo_url):
     if not validity:
         return (False, None, None)
     
-    result = get_repo_record(normalized_url)
+    result = database.get_repo_record(normalized_url)
     
     if result is None:
         repo_id = str(uuid.uuid4())
         destination_path = str(repositories_dir / repo_id)
-        enter_repo_record(repo_id, normalized_url, "CLONING", destination_path)
+        database.enter_repo_record(repo_id, normalized_url, "CLONING", destination_path)
         
         current_status, error_message = process_repository(normalized_url, repo_id)
-        create_clone_attempt_record(repo_id, current_status, error_message)
+        database.create_clone_attempt_record(repo_id, current_status, error_message)
         if current_status == "READY":
-            update_repo_status(repo_id, "READY")
+            database.update_repo_status(repo_id, "READY")
             return (True, normalized_url, repo_id, "READY",error_message)
         
         else:
-            update_repo_status(repo_id, "FAILED")           
+            database.update_repo_status(repo_id, "FAILED")           
             return (False, normalized_url, repo_id, "FAILED", error_message)
     
     else:
@@ -110,11 +110,39 @@ def process_repository(normalized_url, repo_id):
 
 response = get_or_create_repo_record(repo_url)
 print(response)
-check_record()  # Call the function to print all records in the database
+database.check_record()  # Call the function to print all records in the database
 
 def create_clone_attempt_record(repo_id, status, error_message=None):
     attempt_id = str(uuid.uuid4())
-    returned_attempt_id = insert_clone_attempt(attempt_id, repo_id, status, error_message)
+    returned_attempt_id = database.insert_clone_attempt(attempt_id, repo_id, status, error_message)
     
     return (True, returned_attempt_id)  # Return True and the attempt_id for reference
+    
+def retry_cloning(repo_id):
+    result = database.get_repo_record_by_repo_id(repo_id)
+    if result is None:
+        print(f"No repository found with ID: {repo_id}")
+        return (False, None, None, None, "Repository not found")
+    
+    if result[2] == "READY":
+        print(f"Repository with ID: {repo_id} is already cloned and ready.")
+        return (True, result[1], repo_id, "READY", None)
+    
+    if result[2] == "CLONING":
+        print(f"Repository with ID: {repo_id} is currently being cloned.")
+        return (False, result[1], repo_id, "CLONING", None)
+    
+    if result[2] == "FAILED":
+        print(f"Retrying cloning for repository with ID: {repo_id}")
+        normalized_url = result[1]
+        current_status, error_message = process_repository(normalized_url, repo_id)
+        create_clone_attempt_record(repo_id, current_status, error_message)
+        
+        if current_status == "READY":
+            database.update_repo_status(repo_id, "READY")
+            return (True, normalized_url, repo_id, "READY", None)
+        
+        else:
+            database.update_repo_status(repo_id, "FAILED")
+            return (False, normalized_url, repo_id, "FAILED", error_message)
     
