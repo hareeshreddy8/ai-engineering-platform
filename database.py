@@ -92,3 +92,16 @@ def check_record():
     conn.close()
     
 
+def check_clone_attempts(repo_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "SELECT * FROM clone_attempts WHERE repo_id = ?",
+        (repo_id,)
+    )
+
+    result = cursor.fetchall()
+    conn.close()
+
+    return result

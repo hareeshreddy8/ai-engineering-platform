@@ -8,7 +8,7 @@ import database
 database.create_repositories_table()
 database.create_clone_attempts_table()
 
-repo_url = input("Enter the GitHub repository URL: ")
+# repo_url = input("Enter the GitHub repository URL: ")
 
 
 repositories_dir = Path("D:/ai-engineering-platform/repositories")
@@ -66,7 +66,7 @@ def get_or_create_repo_record(repo_url):
         database.enter_repo_record(repo_id, normalized_url, "CLONING", destination_path)
         
         current_status, error_message = process_repository(normalized_url, repo_id)
-        database.create_clone_attempt_record(repo_id, current_status, error_message)
+        create_clone_attempt_record(repo_id, current_status, error_message)
         if current_status == "READY":
             database.update_repo_status(repo_id, "READY")
             return (True, normalized_url, repo_id, "READY",error_message)
@@ -108,9 +108,9 @@ def process_repository(normalized_url, repo_id):
     else:
         return ("FAILED", error_message)
 
-response = get_or_create_repo_record(repo_url)
-print(response)
-database.check_record()  # Call the function to print all records in the database
+# response = get_or_create_repo_record(repo_url)
+# print(response)
+# database.check_record()  # Call the function to print all records in the database
 
 def create_clone_attempt_record(repo_id, status, error_message=None):
     attempt_id = str(uuid.uuid4())
@@ -146,3 +146,20 @@ def retry_cloning(repo_id):
             database.update_repo_status(repo_id, "FAILED")
             return (False, normalized_url, repo_id, "FAILED", error_message)
     
+    
+    
+    
+def main():
+    print(database.check_clone_attempts("32c82fb6-beb2-4cb5-92f3-3d1c2be23064"))
+    repo_url = input("Enter the GitHub repository URL:")
+    response = get_or_create_repo_record(repo_url)
+    print(response)
+    if response[3] == "FAILED":
+        retry = input("Do you want to retry cloning the repository? (yes/no): ")
+        if retry.lower() == "yes":
+            repo_id = response[2]
+            retry_response = retry_cloning(repo_id)
+            print(retry_response)
+main()        
+if __name__ == "__main__":
+    main()
