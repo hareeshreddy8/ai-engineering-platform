@@ -150,7 +150,13 @@ def retry_cloning(repo_id):
     
     
 def main():
-    print(database.check_clone_attempts("32c82fb6-beb2-4cb5-92f3-3d1c2be23064"))
+    print(database.get_repo_record_by_repo_id(
+    "c54030a6-9957-4d8b-afe4-b02e9e8783d1"
+))
+
+    print(database.get_clone_attempts_by_repo_id(
+    "c54030a6-9957-4d8b-afe4-b02e9e8783d1"
+))
     repo_url = input("Enter the GitHub repository URL:")
     response = get_or_create_repo_record(repo_url)
     print(response)

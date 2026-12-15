@@ -105,3 +105,19 @@ def check_clone_attempts(repo_id):
     conn.close()
 
     return result
+
+def get_clone_attempts_by_repo_id(repo_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        '''SELECT * FROM clone_attempts
+           WHERE repo_id = ?
+           ORDER BY timestamp DESC''',
+        (repo_id,)
+    )
+
+    result = cursor.fetchall()
+    conn.close()
+
+    return result
