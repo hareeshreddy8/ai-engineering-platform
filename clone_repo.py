@@ -129,8 +129,9 @@ def retry_cloning(repo_id):
         return (True, result[1], repo_id, "READY", None)
     
     if result[2] == "CLONING":
-        print(f"Repository with ID: {repo_id} is currently being cloned.")
-        return (False, result[1], repo_id, "CLONING", None)
+        
+        print(f"Repository with ID: {repo_id} has unknown cloning status.")
+        return (False, result[1], repo_id, "CLONING", "Repository cloning status is unknown.")
     
     if result[2] == "FAILED":
         print(f"Retrying cloning for repository with ID: {repo_id}")
@@ -150,13 +151,13 @@ def retry_cloning(repo_id):
     
     
 def main():
-    print(database.get_repo_record_by_repo_id(
-    "c54030a6-9957-4d8b-afe4-b02e9e8783d1"
-))
+#     print(database.get_repo_record_by_repo_id(
+#     "c54030a6-9957-4d8b-afe4-b02e9e8783d1"
+# ))
 
-    print(database.get_clone_attempts_by_repo_id(
-    "c54030a6-9957-4d8b-afe4-b02e9e8783d1"
-))
+#     print(database.get_clone_attempts_by_repo_id(
+#     "c54030a6-9957-4d8b-afe4-b02e9e8783d1"
+# ))
     repo_url = input("Enter the GitHub repository URL:")
     response = get_or_create_repo_record(repo_url)
     print(response)
