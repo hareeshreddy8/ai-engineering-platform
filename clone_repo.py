@@ -3,6 +3,8 @@ from pathlib import Path
 import uuid
 from urllib.parse import urlparse
 import database
+import re
+
 
 
 database.create_repositories_table()
@@ -37,9 +39,12 @@ def process_url(repo_url):
         repo_details = parsed_url.path.strip("/").split("/")
         if len(repo_details) != 2 or repo_details[0] == "" or repo_details[1] == "":
             return (False, None)
-    
         owner = repo_details[0].lower()
         repo_name = repo_details[1].lower()
+        owner_pattern = r'^[a-zA-Z0-9-]+$'
+        repo_pattern = r'^[a-zA-Z0-9._-]+(\.git)?$'
+        if not re.fullmatch(owner_pattern, repo_details[0]) or not re.fullmatch(repo_pattern, repo_details[1]):
+            return (False, None)
         if repo_name.endswith(".git"):
             repo_name = repo_name[:-4]  # Remove the .git suffix
             
@@ -56,7 +61,7 @@ def get_or_create_repo_record(repo_url):
     validity, normalized_url = process_url(repo_url)
     
     if not validity:
-        return (False, None, None)
+        return (False, None, None, None, "Invalid GitHub repository URL")
     
     result = database.get_repo_record(normalized_url)
     
@@ -151,13 +156,13 @@ def retry_cloning(repo_id):
     
     
 def main():
-#     print(database.get_repo_record_by_repo_id(
-#     "c54030a6-9957-4d8b-afe4-b02e9e8783d1"
-# ))
+    print(database.get_repo_record_by_repo_id(
+    '56b558b3-4a37-4b78-a263-3bed1ca14d61'
+))
 
-#     print(database.get_clone_attempts_by_repo_id(
-#     "c54030a6-9957-4d8b-afe4-b02e9e8783d1"
-# ))
+    print(database.get_clone_attempts_by_repo_id(
+    '56b558b3-4a37-4b78-a263-3bed1ca14d61'
+))
     repo_url = input("Enter the GitHub repository URL:")
     response = get_or_create_repo_record(repo_url)
     print(response)
@@ -166,7 +171,6 @@ def main():
         if retry.lower() == "yes":
             repo_id = response[2]
             retry_response = retry_cloning(repo_id)
-            print(retry_response)
-main()        
+            print(retry_response)        
 if __name__ == "__main__":
     main()
