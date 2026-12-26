@@ -29,3 +29,13 @@ def scan_repository(repository_path):
     return relative_paths
 
 print(scan_repository('D:\\ai-engineering-platform\\repositories\\ff35b2ba-02a7-450e-a779-ee34ed3c45cb'))
+
+if __name__ == "__main__":
+    repo_path = input("Enter the path to the repository: ")
+    try:
+        files = scan_repository(repo_path)
+        print("Files in the repository:")
+        for file in files:
+            print(file)
+    except Exception as e:
+        print(f"Error: {e}")
