@@ -121,3 +121,36 @@ def get_clone_attempts_by_repo_id(repo_id):
     conn.close()
 
     return result
+
+def create_repository_files_metadata_table():
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute('''
+                   CREATE TABLE IF NOT EXISTS repository_files_metadata(
+                   repo_id TEXT NOT NULL,
+                   relative_path TEXT NOT NULL,
+                   file_format TEXT NOT NULL,
+                   category TEXT NOT NULL,
+                   PRIMARY KEY (repo_id, relative_path),
+                   FOREIGN KEY (repo_id) REFERENCES repositories(repo_id))
+                   ''')
+    
+    conn.commit()
+    conn.close()
+    
+    
+def insert_file_metadata(repo_id, relative_path, file_format, category):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute('''INSERT INTO repository_files_metadata (repo_id, relative_path, file_format, category) 
+                      VALUES (?, ?, ?, ?)''', (repo_id, relative_path, file_format, category))
+    conn.commit()
+    conn.close()
+    
+def get_file_metadata_by_repo_id(repo_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute('''SELECT relative_path, file_format, category FROM repository_files_metadata WHERE repo_id = ?''', (repo_id,))
+    result = cursor.fetchall()
+    conn.close()
+    return result

@@ -10,8 +10,9 @@ def classify_files_in_repository(repo_path):
             print(relative_path)
             file_format = classify_file_format(relative_path)
             category = classify_file_category(relative_path)
-            print(f"File: {relative_path}, Format: {file_format}, Category: {category}")
-            metadata_list.append((relative_path, file_format, category))
+            # print(f"File: {relative_path}, Format: {file_format}, Category: {category}")
+            metadata_list.append((str(relative_path), file_format, category))
+            # print(metadata_list)
         return metadata_list
     except Exception as e:
         print(f"Error: {e}")
@@ -38,12 +39,10 @@ def classify_file_category(relative_path):
             return "source_code"
     return "unknown"
 
+    
+if __name__ == "__main__":
+    repo_path = "D:\\ai-engineering-platform\\scanner_test"
 
-test_paths = [
-    Path("src/main.py"),
-    Path("src/utils/helpers.py"),
-    Path("src_backup/main.py")
-]
-
-for path in test_paths:
-    print(path, "->", classify_file_category(path))
+    metadata = classify_files_in_repository(repo_path)
+    print("\nFinal metadata:")
+    print(metadata)

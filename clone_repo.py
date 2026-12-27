@@ -4,11 +4,13 @@ import uuid
 from urllib.parse import urlparse
 import database
 import re
+import file_classifier
 
 
 
 database.create_repositories_table()
 database.create_clone_attempts_table()
+database.create_repository_files_metadata_table()
 
 # repo_url = input("Enter the GitHub repository URL: ")
 
@@ -74,21 +76,21 @@ def get_or_create_repo_record(repo_url):
         create_clone_attempt_record(repo_id, current_status, error_message)
         if current_status == "READY":
             database.update_repo_status(repo_id, "READY")
-            return (True, normalized_url, repo_id, "READY",error_message)
+            return (True, normalized_url, repo_id, "READY",error_message, destination_path)
         
         else:
             database.update_repo_status(repo_id, "FAILED")           
-            return (False, normalized_url, repo_id, "FAILED", error_message)
+            return (False, normalized_url, repo_id, "FAILED", error_message, destination_path)
     
     else:
         existing_status = result[2]
         print(f"Repository already exists in the database with status: {existing_status}")
         if existing_status == "READY":
-            return (True, normalized_url, result[0], "READY", None)
+            return (True, normalized_url, result[0], "READY", None, result[3])
         elif existing_status == "FAILED":
-            return (False, normalized_url, result[0], "FAILED", None)
+            return (False, normalized_url, result[0], "FAILED", None, result[3])
         else:
-            return (False, normalized_url, result[0], "CLONING", None)  # Still cloning
+            return (False, normalized_url, result[0], "CLONING", None, result[3])  # Still cloning
 
 def clone_repository(normalized_url, destination_path):
     try:
@@ -156,16 +158,31 @@ def retry_cloning(repo_id):
     
     
 def main():
-    print(database.get_repo_record_by_repo_id(
-    '56b558b3-4a37-4b78-a263-3bed1ca14d61'
-))
+#     print(database.get_repo_record_by_repo_id(
+#     '56b558b3-4a37-4b78-a263-3bed1ca14d61'
+# ))
 
-    print(database.get_clone_attempts_by_repo_id(
-    '56b558b3-4a37-4b78-a263-3bed1ca14d61'
-))
+#     print(database.get_clone_attempts_by_repo_id(
+#     '56b558b3-4a37-4b78-a263-3bed1ca14d61'
+# ))
+    # print(database.get_file_metadata_by_repo_id('f6a67586-73a6-4944-87c7-fbc6a73f4458'))
     repo_url = input("Enter the GitHub repository URL:")
     response = get_or_create_repo_record(repo_url)
     print(response)
+    
+    
+    if response[3] == "READY":
+        metadata = file_classifier.classify_files_in_repository(response[5])
+        if metadata:
+            for data in metadata:
+                relative_path = data[0]
+                format = data[1]
+                category = data[2]
+                database.insert_file_metadata(response[2], relative_path, format, category)
+        else:
+            print("No metadata to insert into the database.")
+            
+            
     if response[3] == "FAILED":
         retry = input("Do you want to retry cloning the repository? (yes/no): ")
         if retry.lower() == "yes":
