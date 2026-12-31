@@ -4,12 +4,11 @@ from pathlib import Path
 def extract_file_content(file_path):
     try:
         with open(file_path, "r", encoding="utf-8") as file:
-            return file.read()
+            return (file.read(),None)
     except(OSError, UnicodeDecodeError) as e:
         print(f"Error reading file {file_path}: {e}")
-        return None
+        return (None,e)
 
-print(extract_file_content("scanner_test/src/mani.py"))
 
 def extract_repository_content(repo_id, repo_path):
     supported_text_formats = {
@@ -24,25 +23,50 @@ def extract_repository_content(repo_id, repo_path):
     "js"
 }
     max_file_size = 1_000_000
-    repo_details = database.get_repository_files_metadata(repo_id)
+    repo_details = database.get_file_metadata_by_repo_id(repo_id)
     
     extracted_contents = {}
-    for relative_path, file_format, category in repo_details:
-        if file_format in supported_text_formats:
-            file_path = Path(repo_path) / relative_path
-            content = None
-            try:
-                if file_path.stat().st_size <= max_file_size:
-                    content = extract_file_content(file_path)
-            except OSError as e:
-                print(e)
-            if content is not None:
-                print(f"Content of {relative_path}:\n{content}\n")
-                extracted_contents[relative_path] = content
-            else:
-                print(f"Failed to extract content from {relative_path}.")
+    skipped_files = []
+    failed_files = {}
+    for relative_path, format, category in repo_details:
         
-        else:
-            print(f"Skipping {relative_path} due to unsupported format: {file_format}")
+        file_path = Path(repo_path)/relative_path
+        if format in supported_text_formats:
             
-    return extracted_contents
+            try:
+                if file_path.stat().st_size > max_file_size:
+                    print(f"Skipping oversized file: {relative_path}")
+                    skipped_files.append(relative_path)
+                    continue
+                if is_binary_file(file_path):
+                    skipped_files.append(relative_path)
+                    continue
+                content, error = extract_file_content(file_path)
+                if content is not None :
+                    extracted_contents[relative_path] = content
+                else:
+                    failed_files[relative_path] = error
+                    print(f"error while reading the file:{error}")
+                    
+            except OSError as e :
+                failed_files[relative_path] = e
+                print(e)
+                continue
+        else:
+            skipped_files.append(relative_path)
+            print(f"{relative_path} had a unsupported file format:{format}")
+            
+    return {
+        "extracted_contents": extracted_contents,
+        "skipped_files": skipped_files,
+        "failed_files": failed_files
+    }
+    
+def is_binary_file(file_path):
+    
+    with open(file_path, "rb") as sample:
+        
+        sample_data = sample.read(8192)
+        
+    return b"\x00" in sample_data
+        
